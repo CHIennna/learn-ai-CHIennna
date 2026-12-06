@@ -36,6 +36,8 @@ print("Hello, World!")
 
 ```bash
 git add crazy-day.md
-git commit -m "docs: add crazy day article"
+git commit -m "docs: add crazy-day article"
 git push
 ```
+
+![image-20261206161053502](./assets/image-20261206161053502.png)

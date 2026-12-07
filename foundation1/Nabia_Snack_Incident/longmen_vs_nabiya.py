@@ -30,7 +30,7 @@ def display_status(character_name: str, current_hp: int, max_hp: int) -> None:
     """输出角色状态，格式为：[角色名]HP: 当前生命值 / 最大生命值。"""
     # TODO：检查最大生命值是否合法，并使用 print() 输出角色状态。
     if max_hp <= 0:
-        raise ValueError("最大生命值不合法")
+        raise ValueError
     print(f"NAME:[{character_name}]HP:{current_hp} / {max_hp}")
 
 
@@ -74,37 +74,48 @@ def calculate_defense_value(num_dice: int) -> int:
 def check_critical_hit(base_damage: int) -> bool:
     """判断基础伤害是否达到暴击阈值。"""
     # TODO：当基础伤害大于等于 CRITICAL_HIT_THRESHOLD 时返回 True。
-    pass  # noqa: PIE790
+    return base_damage >= CRITICAL_HIT_THRESHOLD
 
 
 def nabiya_ai_action(nabiya_hp: int) -> NabiyaAction:
     """根据娜比娅生命值选择她的行动。"""
     # TODO：娜比娅生命值小于等于 40 时防御，否则攻击。
-    pass  # noqa: PIE790
+    if nabiya_hp <= NABIYA_DEFEND_HP_THRESHOLD:
+        return "defend"
+    else:
+        return "attack"
 
 
 def calculate_final_damage(base_damage: int, defense_bonus: int) -> int:
     """用防御值抵消基础伤害，并返回不会小于零的最终伤害。"""
     # TODO：拒绝负数伤害或防御值，再计算 max(0, 基础伤害 - 防御值)。
-    pass  # noqa: PIE790
+    if base_damage < 0 or defense_bonus < 0:#拒绝了负数伤害或防御值
+        raise ValueError
+    return max(0, base_damage - defense_bonus)
 
 
 def apply_damage(current_hp: int, base_damage: int, defense_bonus: int = 0) -> int:
     """结算一次攻击并返回不会小于零的剩余生命值。"""
     # TODO：调用 calculate_final_damage()，再从当前生命值中扣除最终伤害。
-    pass  # noqa: PIE790
+    damage = calculate_final_damage(base_damage, defense_bonus)
+    return max(0, current_hp - damage)
 
 
 def is_battle_over(nagato_hp: int, nabiya_hp: int) -> bool:
     """判断是否至少有一名角色的生命值归零。"""
     # TODO：只要任意一方 HP 小于等于 0，就返回 True。
-    pass  # noqa: PIE790
+    return nagato_hp <= 0 or nabiya_hp <= 0
 
 
 def get_battle_result(nagato_hp: int, nabiya_hp: int) -> BattleResult:
     """根据双方剩余生命值返回胜者或平局。"""
     # TODO：仅一方存活时返回对应结果；双方同时归零或都存活时返回 draw。
-    pass  # noqa: PIE790
+    if nagato_hp > 0 and nabiya_hp <= 0:
+        return "nagato"
+    elif nagato_hp <= 0 and nabiya_hp > 0:
+        return "nabiya"
+    else:
+        return "draw"
 
 
 def main_battle_loop(

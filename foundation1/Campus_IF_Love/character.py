@@ -22,7 +22,7 @@ class Character:
         if choice == "1":
             self.change_affinity(5)
         elif choice == "2":
-            self.change_affinity(-  5)
+            self.change_affinity(-5)
         else:
             print("无效输入")
 

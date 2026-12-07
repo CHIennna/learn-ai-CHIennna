@@ -31,7 +31,7 @@ def display_status(character_name: str, current_hp: int, max_hp: int) -> None:
     # TODO：检查最大生命值是否合法，并使用 print() 输出角色状态。
     if max_hp <= 0:
         raise ValueError
-    print(f"NAME:[{character_name}]HP:{current_hp} / {max_hp}")
+    print(f"[{character_name}]HP: {current_hp} / {max_hp}")
 
 
 def roll_dice(num_dice: int) -> int:
@@ -124,30 +124,71 @@ def main_battle_loop(
 ) -> BattleResult:
     """运行完整战斗，并返回 nagato、nabiya 或 draw。"""
     # TODO：先检查 pause_seconds 和 max_turns 是否合理，不合理时抛出 ValueError。
+    if pause_seconds < 0 or max_turns <= 0:
+        raise ValueError
     # TODO：初始化 nagato_hp、nabiya_hp、nagato_defense_bonus、
+    nagato_hp = NAGATO_MAX_HP
+    nabiya_hp = NABIYA_MAX_HP
+    nagato_defense_bonus = 0
     # TODO：nabiya_defense_bonus，以及从 1 开始的 turn。
-    #
+    nabiya_defense_bonus = 0
+    turn = 1
     # TODO：战斗循环可以按照下面的结构开始：
-    # while nagato_hp > 0 and nabiya_hp > 0 and turn <= max_turns:
-    #     输出当前回合和双方状态。
-    #
+    while nagato_hp > 0 and nabiya_hp > 0 and turn <= max_turns:
+    # 输出当前回合和双方状态。
+        print(f"第 {turn} 回合")
+        display_status("长门", nagato_hp, NAGATO_MAX_HP)
+        display_status("娜比娅", nabiya_hp, NABIYA_MAX_HP)
     # TODO：长门回合：
     # 1. 调用 choose_nagato_action(nagato_hp, nabiya_hp) 获取 action。
+        action = choose_nagato_action(nagato_hp, nabiya_hp)
     # 2. action == "attack" 时，调用 calculate_attack_damage()；
     #    如果 check_critical_hit() 返回 True，就把基础伤害翻倍。
+        if action == "attack":
+            damage = calculate_attack_damage(NAGATO_ATTACK_DICE)
+            if check_critical_hit(damage):# 触发暴击的情况
+                damage *= 2
+            nabiya_hp = apply_damage(nabiya_hp, damage, nabiya_defense_bonus)
+            nabiya_defense_bonus = 0
     # 3. action == "defend" 时，调用 calculate_defense_value()，
     #    把结果保存到 nagato_defense_bonus。
+        elif action == "defend":
+            nabiya_defense_bonus = 0
+            nagato_defense_bonus = calculate_defense_value(NAGATO_DEFEND_DICE)
     # 4. action == "special" 时，用 random.random() 判断是否小于
     #    SPECIAL_ATTACK_SUCCESS_RATE；成功时使用 SPECIAL_ATTACK_DAMAGE。
+        elif action == "special":
+            if random.random() < SPECIAL_ATTACK_SUCCESS_RATE:
+                nabiya_hp = apply_damage(nabiya_hp, SPECIAL_ATTACK_DAMAGE, nabiya_defense_bonus)
+            nabiya_defense_bonus = 0
     # 5. 造成伤害时统一调用 apply_damage()，并在攻击后清零对方的防御值。
     # 6. 长门行动后，如果 is_battle_over() 返回 True，使用 break 结束循环。
-    #
+        if is_battle_over(nagato_hp, nabiya_hp):
+            break
     # TODO：娜比娅回合：
     # 1. 调用 nabiya_ai_action(nabiya_hp) 获取 enemy_action。
+        enemy_action = nabiya_ai_action(nabiya_hp)
     # 2. attack 时调用 calculate_attack_damage()，再用 apply_damage()
     #    扣除长门生命值；defend 时保存娜比娅的防御值。
+        if enemy_action == "attack":
+            damage = calculate_attack_damage(NABIYA_ATTACK_DICE)
+            nagato_hp = apply_damage(nagato_hp, damage, nagato_defense_bonus)
+            nagato_defense_bonus = 0
+        elif enemy_action == "defend":
+            nabiya_defense_bonus = calculate_defense_value(NABIYA_DEFEND_DICE)
+            nagato_defense_bonus = 0
     # 3. 娜比娅的攻击或防御结束后，清零已经消耗的长门防御值。
     #
     # TODO：双方回合完成后让 turn 增加 1，并根据 pause_seconds 调用 time.sleep()。
+        turn+=1
+        if pause_seconds > 0:
+            time.sleep(pause_seconds)
     # TODO：循环结束后调用 get_battle_result()，输出中文结果并返回 result。
-    pass  # noqa: PIE790
+    result = get_battle_result(nagato_hp, nabiya_hp)
+    if result == "nagato":
+        print("长门获胜！")
+    elif result == "nabiya":
+        print("娜比娅获胜！")
+    else:
+        print("战斗平局！")
+    return result

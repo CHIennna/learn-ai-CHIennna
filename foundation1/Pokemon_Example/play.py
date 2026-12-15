@@ -3,14 +3,11 @@ import copy
 import random
 import sys
 from typing import Union
-
 import pokemon
-
 
 def valid_choice(choice, range):
     # 判断输入的选择是否合法
     return choice.isdigit() and 1 <= int(choice) <= range
-
 
 class Play:
     def __init__(self, all_pokemon) -> None:
@@ -48,7 +45,7 @@ class Play:
         # 打印 Pokemon 列表
         for i, p in enumerate(pokemon_list, 1):
             print(f"{i}: {p}")
-
+ 
     def player_choose_pokemon(self) -> pokemon.Pokemon:
         # 玩家选择当前战斗的 Pokemon
         print("Your Team:")
@@ -97,10 +94,22 @@ class Play:
         if self.current_computer_pokemon and not self.current_computer_pokemon.alive:
             self.computer_choose_pokemon()
 
-    def player_use_skills(self):
-        # 玩家选择技能
-        if self.current_player_pokemon is None:
+    def player_use_skills(self) -> None:
+        player = self.current_player_pokemon
+        computer = self.current_computer_pokemon
+        if player is None or computer is None:
             return
+        if not player.alive or not computer.alive:
+            return
+        if not player.skills:
+            return
+        if not player.can_move:
+            player.use_skill(player.skills[0], computer)
+            return
+        if player.charging_skill is not None:
+            player.use_skill(player.charging_skill, computer)
+            return
+        # 玩家选择技能
         print("Choose the skill your pokemon to use")
         skills = self.current_player_pokemon.skills
         for i, skill in enumerate(skills, 1):
@@ -114,38 +123,64 @@ class Play:
         else:
             print("Invalid choice, please select a valid Skill")
 
-    def computer_use_skills(self):
+    def computer_use_skills(self) -> None:
+        player = self.current_player_pokemon
+        computer = self.current_computer_pokemon
+        if player is None or computer is None:
+            return
+        if not player.alive or not computer.alive:
+            return
+        if not computer.skills:
+            return
         # 电脑随机选择技能
-        if self.current_computer_pokemon is None:
-            return
-        computer_skill = random.choice(self.current_computer_pokemon.skills)
-        self.current_computer_pokemon.use_skill(
-            computer_skill, self.current_player_pokemon
-        )
+        if computer.charging_skill is not None:
+            skill = computer.charging_skill
+        else:
+            skill = random.choice(computer.skills)
+        computer.use_skill(skill, player)
 
-    def battle_round_begin(self):
+    def battle_round_begin(self) -> None:
         # 回合开始
-        if self.current_player_pokemon is None or self.current_computer_pokemon is None:
+        player = self.current_player_pokemon
+        computer = self.current_computer_pokemon
+        if player is None or computer is None:
             return
-        self.current_player_pokemon.begin()
-        self.current_computer_pokemon.begin()
-        self.check_game_status()
+        self.turn += 1
+        player.begin()
+        computer.begin()
+        player.apply_status_effect()
+        computer.apply_status_effect()
 
-    def battle_round(self):
-        if self.current_player_pokemon is None or self.current_computer_pokemon is None:
+    def battle_round(self) -> None:
+        player = self.current_player_pokemon
+        computer = self.current_computer_pokemon
+        if player is None or computer is None:
+            return
+        if not player.alive or not computer.alive:
             return
         # 回合进行
-        print(
-            f"\n{self.current_player_pokemon.name} vs {self.current_computer_pokemon.name}"
-        )
+        print(f"\n{player.name} vs {computer.name}")
         self.player_use_skills()
+        if not player.alive or not computer.alive:
+            return
         self.computer_use_skills()
+
+    def battle_round_end(self) -> None:
+        player = self.current_player_pokemon
+        computer = self.current_computer_pokemon
+        if player is None or computer is None:
+            return
+        player.end()
+        computer.end()
+
+        print(f"{player.name}: {player.hp}/{player.max_hp} HP")
+        print(f"{computer.name}: {computer.hp}/{computer.max_hp} HP")
         self.check_game_status()
 
-    def run(self):
+    def run(self) -> None:
         # 游戏主循环
-        self.player_choose_pokemon_team(self.all_pokemon)
-        self.computer_choose_pokemon_team(self.all_pokemon)
+        self.player_choose_pokemon_team(self.all_pokemon, 3)
+        self.computer_choose_pokemon_team(self.all_pokemon, 3)
 
         print("Choose Your First Pokemon to battle")
         self.current_player_pokemon = self.player_choose_pokemon()
@@ -154,3 +189,4 @@ class Play:
         while True:
             self.battle_round_begin()
             self.battle_round()
+            self.battle_round_end()

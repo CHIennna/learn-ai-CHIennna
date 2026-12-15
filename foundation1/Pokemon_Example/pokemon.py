@@ -20,6 +20,7 @@ class Pokemon:
         self.statuses = []
         self.can_move = True # 处理麻痹状态
         self.counterattacking = False # 限制连续反击
+        self.shield_rate = 0.0 # 护盾减伤比例
 
     def initialize_skills(self):
         # 抽象方法，子类应实现具体技能初始化
@@ -63,7 +64,7 @@ class Pokemon:
         damage *= self.type_effectiveness(opponent)
         pre_hp = opponent.hp
         opponent.receive_damage(damage)
-        return True, pre_hp - max(0, opponent.hp)# opponent的hp可能被扣成负数了
+        return True, pre_hp - opponent.hp
 
     def receive_damage(self, damage) -> None:
         # 计算伤害并减去防御力，更新 HP
@@ -71,11 +72,14 @@ class Pokemon:
             damage = int(damage)
 
         damage -= self.defense
+        if self.shield_rate > 0:
+            damage = int(damage * (1 - self.shield_rate))
         if damage <= 0:
             print(f"{self.name}'s defense absorbed the attack!")
             return
 
-        self.hp -= damage
+        #self.hp -= damage 默认的逻辑可能把hp弄成负数，注释了
+        self.hp = max(0, self.hp - damage)
         print(
             f"{self.name} received {damage} damage! Remaining HP: {self.hp}/{self.max_hp}"
         )
@@ -113,9 +117,13 @@ class Pokemon:
         # 计算属性克制的抽象方法，具体实现由子类提供
         raise NotImplementedError
 
-    def begin(self):
+    def begin(self) -> None:
         # 新回合开始时触发的方法
         pass
+
+    def end(self) -> None:
+        # 回合结束时触发的方法
+        self.shield_rate = 0.0
 
     def __str__(self) -> str:
         return f"{self.name} type: {self.type}"
@@ -254,7 +262,7 @@ class Pikachu(ElectricPokemon):
         super().__init__(80, 35, 5, 0.3)
 
     def initialize_skills(self) -> list[Skill]:
-        return []
+        return [skills.Thunderbolt(), skills.QuickAttack()]
 
 # 自行设计一只Cai喵，可爱捏，想养一只
 class Cai(Pokemon):

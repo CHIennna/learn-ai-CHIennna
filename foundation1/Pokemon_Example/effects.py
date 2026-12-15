@@ -62,3 +62,13 @@ class ParalysisEffect(Effect):
 
     def apply(self, pokemon: "Pokemon") -> None:
         pokemon.can_move = False
+
+class ShieldEffect(Effect):
+    name = "Shield"
+
+    def __init__(self, rate: float = 0.5, duration: int = 1) -> None:
+        super().__init__(duration)
+        self.rate = rate
+
+    def apply(self, pokemon: "Pokemon") -> None:
+        pokemon.shield_rate = max(pokemon.shield_rate, self.rate)

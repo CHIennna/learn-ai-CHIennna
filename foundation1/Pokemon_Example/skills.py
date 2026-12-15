@@ -96,8 +96,9 @@ class Thunderbolt(Skill):
                 opponent.add_status_effect(effects.ParalysisEffect())
                 print(f"{opponent.name} is paralyzed!")
 
-def QuickAttack(Skill):
+class QuickAttack(Skill):
     name = "Quick Attack"
+
     def __init__(self, multiplier: float = 1.0, activation_chance: int = 10) -> None:
         super().__init__()
         self.multiplier = multiplier
@@ -106,8 +107,22 @@ def QuickAttack(Skill):
     def execute(self, user: "Pokemon", opponent: "Pokemon") -> None:
         damage = user.attack * self.multiplier
         user.deal_damage(opponent, damage)
+
         if not opponent.alive:
             return
+
+        # 触发第二次攻击
         if random.randint(1,100) <= self.activation_chance:
             print(f"{self.name} attacks again!")
             user.deal_damage(opponent, user.attack*self.multiplier)
+
+class Shield(Skill):
+    name = "Shield"
+
+    def __init__(self, rate: float = 0.5) -> None:
+        super().__init__()
+        self.rate = rate
+
+    def execute(self, user: "Pokemon", opponent: "Pokemon") -> None:
+        user.add_status_effect(effects.ShieldEffect(self.rate))
+        print(f"{user.name} creates a shield!")

@@ -33,7 +33,8 @@ class SeedBomb(Skill):
 
         if hit and opponent.alive:
             if random.randint(1, 100) <= self.activation_chance:
-                opponent.add_status_effect(effects.PoisonEffect())
+                poison_damage = opponent.max_hp * 0.1
+                opponent.add_status_effect(effects.PoisonEffect(poison_damage))
                 print(f"{opponent.name} is poisoned by {self.name}!")
             else:
                 print(f"{self.name} did not poison {opponent.name} this time.")
@@ -48,11 +49,11 @@ class ParasiticSeeds(Skill):
 
     def execute(self, user: "Pokemon", opponent: "Pokemon") -> None:
         # 给使用者添加治疗效果
-        user.add_status_effect(effects.HealEffect(self.amount))
+        user.add_status_effect(effects.HealEffect(self.amount, 3))
         print(f"{user.name} heals {self.amount} HP with {self.name}")
 
         # 给对手添加中毒效果
-        opponent.add_status_effect(effects.PoisonEffect())
+        opponent.add_status_effect(effects.PoisonEffect(self.amount, 3))
         print(f"{opponent.name} is poisoned by {self.name}!")
 
 class AquaJet(Skill):
@@ -134,7 +135,7 @@ class FlameCharge(Skill):
         if user.counterattacking:
             return
 
-        # 第一次使用，进入蓄力状态
+        # 第一次使用，蓄力状态
         if user.charging_skill is not self:
             user.charging_skill = self
             print(f"{user.name} is charging!")
@@ -143,9 +144,7 @@ class FlameCharge(Skill):
         # 第二次使用，结束蓄力并发动攻击
         user.charging_skill = None
 
-        hit, damage = user.deal_damage(
-            opponent, user.attack * 3, 0.2
-        )
+        hit, damage = user.deal_damage(opponent, user.attack * 3, 0.2)
 
         if hit and opponent.alive:
             if random.randint(1, 100) <= 80:

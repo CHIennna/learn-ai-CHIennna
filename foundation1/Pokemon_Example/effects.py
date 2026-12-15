@@ -29,7 +29,7 @@ class PoisonEffect(Effect):
         self.damage = damage
 
     def apply(self, pokemon: "Pokemon") -> None:
-        pokemon.receive_damage(self.damage)
+        pokemon.receive_status_damage(self.damage)
         print(f"{pokemon.name} takes {self.damage} poison damage!")
 
 
@@ -53,7 +53,7 @@ class BurnEffect(Effect):
 
     def apply(self, pokemon: "Pokemon") -> None:
         pokemon.receive_status_damage(self.damage)
-
+        print(f"{pokemon.name} takes {self.damage} burn damage!")
 class ParalysisEffect(Effect):
     name = "Paralysis"
 
@@ -71,4 +71,4 @@ class ShieldEffect(Effect):
         self.rate = rate
 
     def apply(self, pokemon: "Pokemon") -> None:
-        pokemon.shield_rate = max(pokemon.shield_rate, self.rate)
+        pokemon.shield_rate = self.rate

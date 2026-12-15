@@ -5,7 +5,7 @@ import sys
 from typing import Union
 import pokemon
 
-def valid_choice(choice, range):
+def valid_choice(choice, range) -> bool:
     # 判断输入的选择是否合法
     return choice.isdigit() and 1 <= int(choice) <= range
 
@@ -115,15 +115,13 @@ class Play:
             return
         # 玩家选择技能
         print("Choose the skill your pokemon to use")
-        skills = self.current_player_pokemon.skills
+        skills = player.skills
         for i, skill in enumerate(skills, 1):
             print(f"{i}: {skill}")
         choice = input("Select the skill you want to use by number:")
         if valid_choice(choice, len(skills)):
-            player_skill = self.current_player_pokemon.skills[int(choice) - 1]
-            self.current_player_pokemon.use_skill(
-                player_skill, self.current_computer_pokemon
-            )
+            player_skill = player.skills[int(choice) - 1]
+            player.use_skill(player_skill, computer)
         else:
             print("Invalid choice, please select a valid Skill")
 

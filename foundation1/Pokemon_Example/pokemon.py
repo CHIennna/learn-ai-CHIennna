@@ -46,11 +46,8 @@ class Pokemon:
         print(f"{self.name} uses {skill.name}")
         skill.execute(self, opponent)
 
-    def heal_self(self, amount) -> None:
+    def heal_self(self, amount: int) -> None:
         # 为自身恢复生命值
-        if not isinstance(amount, int):
-            amount = int(amount)
-
         self.hp += amount
         if self.hp > self.max_hp:
             self.hp = self.max_hp
@@ -105,9 +102,11 @@ class Pokemon:
         # 添加状态效果
         self.statuses.append(effect)
 
-    def apply_status_effect(self):
+    def apply_status_effect(self) -> None:
         # 应用所有当前的状态效果，并移除持续时间结束的效果
         for status in self.statuses[:]:  # 使用切片防止列表在遍历时被修改
+            if not self.alive:
+                break
             status.apply(self)
             status.decrease_duration()
             if status.duration <= 0:
@@ -151,14 +150,7 @@ class GrassPokemon(Pokemon):
 
     def grass_attribute(self) -> None:
         # 草属性特性：每回合恢复最大 HP 的 10%
-        amount = self.max_hp * 0.1
-        # 原来给出的这部分和基类的heal_self重复了，那就注释掉了，调用基类的heal就行
-        # self.hp += amount
-        # if self.hp > self.max_hp:
-        #     self.hp = self.max_hp
-        # print(
-        #     f"{self.name} heals {amount} HP at the start of the turn! Current HP: {self.hp}/{self.max_hp}"
-        # )
+        amount = self.max_hp // 10
         self.heal_self(amount)
 
 

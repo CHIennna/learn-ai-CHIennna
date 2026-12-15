@@ -67,4 +67,18 @@ class AquaJet(Skill):
 
     def execute(self, user: "Pokemon", opponent: "Pokemon") -> None:
         damage = int(user.attack * self.multiplier)
-        opponent.receive_damage(damage)
+        user.deal_damage(opponent, damage)
+
+class Ember(Skill):
+    name = "Ember"
+
+    def __init__(self, activation_chance: int = 10) -> None:
+        super().__init__()
+        self.activation_chance = activation_chance
+
+    def execute(self, user: "Pokemon", opponent: "Pokemon") -> None:
+        damage = user.deal_damage(opponent, user.attack)
+
+        # 是否触发灼伤效果
+        if random.randint(1, 100) <= self.activation_chance:
+            opponent.add_status_effect(effects.BurnEffect())

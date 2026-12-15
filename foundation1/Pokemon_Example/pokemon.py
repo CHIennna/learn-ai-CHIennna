@@ -8,7 +8,7 @@ class Pokemon:
     name: str = "Pokemon"
     type: str = "Normal"
 
-    def __init__(self, hp: int, attack: int, defense: int, evade_rate : float) -> None:
+    def __init__(self, hp: int, attack: int, defense: int) -> None:
         # 初始化 Pokemon 的属性
         self.hp = hp
         self.max_hp = hp
@@ -17,7 +17,6 @@ class Pokemon:
         self.skills = self.initialize_skills()
         self.alive = True
         self.statuses = []
-        self.evade_rate = evade_rate
 
     def initialize_skills(self):
         # 抽象方法，子类应实现具体技能初始化
@@ -55,6 +54,16 @@ class Pokemon:
         if self.hp <= 0:
             self.alive = False
             print(f"{self.name} has fainted!")
+
+    # 造成伤害的接口
+    def deal_damage(self, opponent: Pokemon, damage: int) -> int:
+        if not opponent.alive:
+            return 0
+        damage *= self.type_effectiveness(opponent)
+        pre_hp = opponent.hp
+        opponent.receive_damage(damage)
+        return pre_hp - max(0, opponent.hp)# opponent的hp可能被扣成负数了
+    
     # 添加这个提供持续伤害接口，以免被防御力直接抵消
     def receive_status_damage(self, damage: int) -> None:
         if not self.alive:
@@ -115,7 +124,7 @@ class GrassPokemon(Pokemon):
     def grass_attribute(self) -> None:
         # 草属性特性：每回合恢复最大 HP 的 10%
         amount = self.max_hp * 0.1
-        # 原来给出的这部分和基类的heal_self重复了，那就注释掉了，去调用基类的heal
+        # 原来给出的这部分和基类的heal_self重复了，那就注释掉了，调用基类的heal就行
         # self.hp += amount
         # if self.hp > self.max_hp:
         #     self.hp = self.max_hp
@@ -146,7 +155,7 @@ class WaterPokemon(Pokemon):
         elif opponent.type == "Grass" or opponent.type == "Electric":
             return 0.5
         return 1.0
-    # 属性被动：受到伤害时，有 50% 的几率减免 30% 的伤害
+    # 水属性被动：受到伤害时，有 50% 的几率减免 30% 的伤害
     def receive_damage(self, damage: int) -> None:
         if random.random() < 0.5:
             damage = int(damage * 0.7)
@@ -157,13 +166,29 @@ class WaterPokemon(Pokemon):
 class FirePokemon(Pokemon):
     type = "Fire"
 
+    def __init__(self, hp: int, attack: int, defense: int) -> None:
+        super().__init__(hp, attack, defense)
+        self.buff_stacks = 0  # 层数
+
     def type_effectiveness(self, opponent: Pokemon) -> float:
         if opponent.type == "Grass":
             return 2.0
         elif opponent.type == "Water":
             return 0.5
         return 1.0
+    # 火属性被动：每次造成伤害，叠加 10% 攻击力，最多 4 层
+    def fire_attribute(self) -> None:
+        if self.buff_stacks < 4:
+            self.buff_stacks += 1
+            self.attack = int(self.attack * 1.1)
+            print(f"{self.name}'s attack increased to {self.attack}!")
 
+    def deal_damage(self, opponent: Pokemon, damage: int) -> int:
+        actual_damage = super().deal_damage(opponent, damage)
+        # 如果造成了伤害，触发火属性被动
+        if actual_damage > 0:
+            self.fire_attribute()
+        return actual_damage
 class ElectricPokemon(Pokemon):
     type = "Electric"
 
@@ -201,7 +226,7 @@ class Pikachu(ElectricPokemon):
     def initialize_skills(self) -> list[Skill]:
         return []
 
-# 自行设计一只Cai喵，可爱捏
+# 自行设计一只Cai喵，可爱捏，想养一只
 class Cai(Pokemon):
     name = "Cai"
     type = "Normal"

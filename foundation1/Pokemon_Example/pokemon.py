@@ -280,4 +280,4 @@ class Cai(Pokemon):
         return 1.0
 
     def initialize_skills(self) -> list[Skill]:
-        return []
+        return [skills.Scratch(), skills.Recovery()]

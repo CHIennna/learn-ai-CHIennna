@@ -149,3 +149,15 @@ class FlameCharge(Skill):
         if hit and opponent.alive:
             if random.randint(1, 100) <= 80:
                 opponent.add_status_effect(effects.BurnEffect())
+
+class Scratch(Skill):
+    name = "Scratch"
+
+    def execute(self, user: "Pokemon", opponent: "Pokemon") -> None:
+        user.deal_damage(opponent, user.attack)
+
+class Recovery(Skill):
+    name = "Recovery"
+
+    def execute(self, user: "Pokemon", opponent: "Pokemon") -> None:
+        user.heal_self(20)

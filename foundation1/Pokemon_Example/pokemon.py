@@ -18,6 +18,8 @@ class Pokemon:
         self.skills = self.initialize_skills()
         self.alive = True
         self.statuses = []
+        self.can_move = True # 处理麻痹状态
+        self.counterattacking = False # 限制连续反击
 
     def initialize_skills(self):
         # 抽象方法，子类应实现具体技能初始化
@@ -29,8 +31,13 @@ class Pokemon:
     def after_dodge(self, opponent: Pokemon) -> None:
         pass
 
-    def use_skill(self, skill: Skill, opponent: Pokemon):
-        # 使用技能
+    def use_skill(self, skill: Skill, opponent: Pokemon) -> None:
+        if not opponent.alive:
+            return
+        if not self.can_move:
+            print(f"{self.name} is paralyzed and cannot move!")
+            self.can_move = True
+            return
         print(f"{self.name} uses {skill.name}")
         skill.execute(self, opponent)
 
@@ -50,7 +57,8 @@ class Pokemon:
             return False, 0
         if opponent.dodge():
             print(f"{opponent.name} dodged the attack!")
-            opponent.after_dodge(self)
+            if not self.counterattacking:
+                opponent.after_dodge(self)
             return False, 0
         damage *= self.type_effectiveness(opponent)
         pre_hp = opponent.hp
@@ -88,9 +96,9 @@ class Pokemon:
             self.alive = False
             print(f"{self.name} has fainted!")
 
-        def add_status_effect(self, effect: Effect):
-            # 添加状态效果
-            self.statuses.append(effect)
+    def add_status_effect(self, effect: Effect):
+        # 添加状态效果
+        self.statuses.append(effect)
 
     def apply_status_effect(self):
         # 应用所有当前的状态效果，并移除持续时间结束的效果
@@ -151,7 +159,7 @@ class Bulbasaur(GrassPokemon):
     # 修改：作业文档里对于攻击力的描述是35，不是默认给的50
     def __init__(self, hp=100, attack=35, defense=10) -> None:
         # 初始化 Bulbasaur 的属性
-        super().__init__(hp, attack, defense)
+        super().__init__(hp, attack, defense, dodge_rate=0.1)
 
     def initialize_skills(self) -> list[Skill]:
         # 初始化技能，具体技能是 SeedBomb 和 ParasiticSeeds
@@ -177,8 +185,8 @@ class WaterPokemon(Pokemon):
 class FirePokemon(Pokemon):
     type = "Fire"
 
-    def __init__(self, hp: int, attack: int, defense: int) -> None:
-        super().__init__(hp, attack, defense)
+    def __init__(self, hp: int, attack: int, defense: int, dodge_rate: float = 0.0) -> None:
+        super().__init__(hp, attack, defense, dodge_rate)
         self.buff_stacks = 0  # 层数
 
     def type_effectiveness(self, opponent: Pokemon) -> float:
@@ -194,12 +202,12 @@ class FirePokemon(Pokemon):
             self.attack = int(self.attack * 1.1)
             print(f"{self.name}'s attack increased to {self.attack}!")
 
-    def deal_damage(self, opponent: Pokemon, damage: int) -> int:
-        actual_damage = super().deal_damage(opponent, damage)
+    def deal_damage(self, opponent: Pokemon, damage: int) -> tuple[bool, int]:
+        hit, actual_damage = super().deal_damage(opponent, damage)
         # 如果造成了伤害，触发火属性被动
         if actual_damage > 0:
             self.fire_attribute()
-        return actual_damage
+        return hit, actual_damage
 class ElectricPokemon(Pokemon):
     type = "Electric"
 
@@ -213,17 +221,19 @@ class ElectricPokemon(Pokemon):
     def after_dodge(self, opponent: Pokemon) -> None:
         if not opponent.alive:
             return
-        if not self.skills:
+        if not self.skills or self.is_counterattacking:
             return
         print(f"{self.name}'s passive!")
         skill = random.choice(self.skills)
+        self.counterattacking = True
         self.use_skill(skill, opponent)
+        self.counterattacking = False
 
 class Squirtle(WaterPokemon):
     name = "Squirtle"
 
     def __init__(self) -> None:
-        super().__init__(80, 25, 20)
+        super().__init__(80, 25, 20, 0.2)
 
     def initialize_skills(self) -> list[Skill]:
         return []
@@ -232,7 +242,7 @@ class Charmander(FirePokemon):
     name = "Charmander"
 
     def __init__(self) -> None:
-        super().__init__(80, 35, 15)
+        super().__init__(80, 35, 15, 0.1)
 
     def initialize_skills(self) -> list[Skill]:
         return []
@@ -241,7 +251,7 @@ class Pikachu(ElectricPokemon):
     name = "Pikachu"
 
     def __init__(self) -> None:
-        super().__init__(80, 35, 5)
+        super().__init__(80, 35, 5, 0.3)
 
     def initialize_skills(self) -> list[Skill]:
         return []
@@ -252,7 +262,7 @@ class Cai(Pokemon):
     type = "Normal"
 
     def __init__(self) -> None:
-        super().__init__(90, 30, 10)
+        super().__init__(90, 30, 10, 0.15)
 
     def type_effectiveness(self, opponent: Pokemon) -> float:
         return 1.0

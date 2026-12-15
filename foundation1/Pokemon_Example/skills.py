@@ -29,17 +29,14 @@ class SeedBomb(Skill):
 
     def execute(self, user: "Pokemon", opponent: "Pokemon") -> None:
         # 造成伤害
-        opponent.receive_damage(self.damage)
-        print(
-            f"{user.name} used {self.name}, dealing {self.damage} damage to {opponent.name}"
-        )
+        hit, damage = user.deal_damage(opponent, self.damage)
 
-        # 判断是否触发状态效果
-        if random.randint(1, 100) <= self.activation_chance:
-            opponent.add_status_effect(effects.PoisonEffect())
-            print(f"{opponent.name} is poisoned by {self.name}!")
-        else:
-            print(f"{self.name} did not poison {opponent.name} this time.")
+        if hit and opponent.alive:
+            if random.randint(1, 100) <= self.activation_chance:
+                opponent.add_status_effect(effects.PoisonEffect())
+                print(f"{opponent.name} is poisoned by {self.name}!")
+            else:
+                print(f"{self.name} did not poison {opponent.name} this time.")
 
 
 class ParasiticSeeds(Skill):
@@ -79,6 +76,38 @@ class Ember(Skill):
     def execute(self, user: "Pokemon", opponent: "Pokemon") -> None:
         hit, damage = user.deal_damage(opponent, user.attack)
 
-        if hit:# 攻击命中
+        if hit and opponent.alive:# 攻击命中
             if random.randint(1, 100) <= self.activation_chance:
                 opponent.add_status_effect(effects.BurnEffect())
+
+class Thunderbolt(Skill):
+    name = "Thunderbolt"
+
+    def __init__(self, multiplier: float = 1.4, activation_chance: int = 10) -> None:
+        super().__init__()
+        self.multiplier = multiplier
+        self.activation_chance = activation_chance
+
+    def execute(self, user: "Pokemon", opponent: "Pokemon") -> None:
+        hit, damage = user.deal_damage(opponent, user.attack*self.multiplier)
+
+        if hit and opponent.alive:# 攻击命中
+            if random.randint(1, 100) <= self.activation_chance:
+                opponent.add_status_effect(effects.ParalysisEffect())
+                print(f"{opponent.name} is paralyzed!")
+
+def QuickAttack(Skill):
+    name = "Quick Attack"
+    def __init__(self, multiplier: float = 1.0, activation_chance: int = 10) -> None:
+        super().__init__()
+        self.multiplier = multiplier
+        self.activation_chance = activation_chance
+
+    def execute(self, user: "Pokemon", opponent: "Pokemon") -> None:
+        damage = user.attack * self.multiplier
+        user.deal_damage(opponent, damage)
+        if not opponent.alive:
+            return
+        if random.randint(1,100) <= self.activation_chance:
+            print(f"{self.name} attacks again!")
+            user.deal_damage(opponent, user.attack*self.multiplier)

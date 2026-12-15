@@ -29,7 +29,7 @@
 | 水              | 0.5  | 2.0  | 1.0  | 0.5  |
 | 电              | 0.5  | 1.0  | 2.0  | 1.0  |
 
-草属性通过 `begin()` 调用 `grass_attribute()`，复用 `heal_self()` 恢复最大 HP 的 10%，向下取整。妙蛙种子的攻击力调整为作业规定的 35。水属性通过重写 receive_damage() 实现 50% 概率减免 30% 原始伤害，再调用 super().receive_damage()。火属性通过重写 deal_damage() 实现攻击力叠加，造成 HP 损失后，增加一层，最多四层，每层增加初始攻击力的 10% 且向下取整。
+草属性通过 `begin()` 调用 `grass_attribute()`，复用 `heal_self()` 恢复最大 HP 的 10%，向下取整。妙蛙种子的攻击力调整为作业规定的 35。水属性通过重写 receive_damage() 实现 50% 概率减免 30% 原始伤害，再调用 super().receive_damage()。火属性通过重写 deal_damage() 实现攻击力叠加，造成 HP 损失后，增加一层，最多四层，逐次增长并取整。
 
 ### Skill
 

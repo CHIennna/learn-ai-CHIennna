@@ -53,3 +53,12 @@ class BurnEffect(Effect):
 
     def apply(self, pokemon: "Pokemon") -> None:
         pokemon.receive_status_damage(self.damage)
+
+class ParalysisEffect(Effect):
+    name = "Paralysis"
+
+    def __init__(self, duration: int = 1) -> None:
+        super().__init__(duration)
+
+    def apply(self, pokemon: "Pokemon") -> None:
+        pokemon.can_move = False

@@ -8,12 +8,13 @@ class Pokemon:
     name: str = "Pokemon"
     type: str = "Normal"
 
-    def __init__(self, hp: int, attack: int, defense: int) -> None:
+    def __init__(self, hp: int, attack: int, defense: int, dodge_rate: float = 0.0) -> None:
         # 初始化 Pokemon 的属性
         self.hp = hp
         self.max_hp = hp
         self.attack = attack
         self.defense = defense
+        self.dodge_rate = dodge_rate
         self.skills = self.initialize_skills()
         self.alive = True
         self.statuses = []
@@ -21,6 +22,12 @@ class Pokemon:
     def initialize_skills(self):
         # 抽象方法，子类应实现具体技能初始化
         raise NotImplementedError
+
+    def dodge(self) -> bool:
+        return random.random() < self.dodge_rate
+
+    def after_dodge(self, opponent: Pokemon) -> None:
+        pass
 
     def use_skill(self, skill: Skill, opponent: Pokemon):
         # 使用技能
@@ -36,6 +43,19 @@ class Pokemon:
         if self.hp > self.max_hp:
             self.hp = self.max_hp
         print(f"{self.name} heals {amount} HP! Current HP: {self.hp}/{self.max_hp}")
+
+    # 造成伤害的接口，返回是否命中和实际伤害
+    def deal_damage(self, opponent: Pokemon, damage: int) -> tuple[bool, int]:
+        if not opponent.alive:
+            return False, 0
+        if opponent.dodge():
+            print(f"{opponent.name} dodged the attack!")
+            opponent.after_dodge(self)
+            return False, 0
+        damage *= self.type_effectiveness(opponent)
+        pre_hp = opponent.hp
+        opponent.receive_damage(damage)
+        return True, pre_hp - max(0, opponent.hp)# opponent的hp可能被扣成负数了
 
     def receive_damage(self, damage) -> None:
         # 计算伤害并减去防御力，更新 HP
@@ -54,17 +74,8 @@ class Pokemon:
         if self.hp <= 0:
             self.alive = False
             print(f"{self.name} has fainted!")
-
-    # 造成伤害的接口
-    def deal_damage(self, opponent: Pokemon, damage: int) -> int:
-        if not opponent.alive:
-            return 0
-        damage *= self.type_effectiveness(opponent)
-        pre_hp = opponent.hp
-        opponent.receive_damage(damage)
-        return pre_hp - max(0, opponent.hp)# opponent的hp可能被扣成负数了
     
-    # 添加这个提供持续伤害接口，以免被防御力直接抵消
+    # 添加持续伤害接口，以免被防御力直接抵消
     def receive_status_damage(self, damage: int) -> None:
         if not self.alive:
             return
@@ -198,6 +209,15 @@ class ElectricPokemon(Pokemon):
         elif opponent.type == "Grass":
             return 0.5
         return 1.0
+    # 电属性被动：当成功躲闪时，可以立即使用一次技能
+    def after_dodge(self, opponent: Pokemon) -> None:
+        if not opponent.alive:
+            return
+        if not self.skills:
+            return
+        print(f"{self.name}'s passive!")
+        skill = random.choice(self.skills)
+        self.use_skill(skill, opponent)
 
 class Squirtle(WaterPokemon):
     name = "Squirtle"

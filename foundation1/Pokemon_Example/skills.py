@@ -77,8 +77,8 @@ class Ember(Skill):
         self.activation_chance = activation_chance
 
     def execute(self, user: "Pokemon", opponent: "Pokemon") -> None:
-        damage = user.deal_damage(opponent, user.attack)
+        hit, damage = user.deal_damage(opponent, user.attack)
 
-        # 是否触发灼伤效果
-        if random.randint(1, 100) <= self.activation_chance:
-            opponent.add_status_effect(effects.BurnEffect())
+        if hit:# 攻击命中
+            if random.randint(1, 100) <= self.activation_chance:
+                opponent.add_status_effect(effects.BurnEffect())

@@ -12,7 +12,7 @@ class Skill:
     def __init__(self) -> None:
         pass
 
-    def execute(self, user: "Pokemon", opponent: "Pokemon"):
+    def execute(self, user: "Pokemon", opponent: "Pokemon") -> None:
         raise NotImplementedError
 
     def __str__(self) -> str:
@@ -33,7 +33,8 @@ class SeedBomb(Skill):
 
         if hit and opponent.alive:
             if random.randint(1, 100) <= self.activation_chance:
-                poison_damage = opponent.max_hp * 0.1
+                # poison_damage = opponent.max_hp * 0.1 会产生float，poisoneffect要求int
+                poison_damage = opponent.max_hp // 10
                 opponent.add_status_effect(effects.PoisonEffect(poison_damage))
                 print(f"{opponent.name} is poisoned by {self.name}!")
             else:
@@ -90,7 +91,7 @@ class Thunderbolt(Skill):
         self.activation_chance = activation_chance
 
     def execute(self, user: "Pokemon", opponent: "Pokemon") -> None:
-        hit, damage = user.deal_damage(opponent, user.attack*self.multiplier)
+        hit, damage = user.deal_damage(opponent, int(user.attack*self.multiplier))
 
         if hit and opponent.alive:# 攻击命中
             if random.randint(1, 100) <= self.activation_chance:
@@ -106,7 +107,7 @@ class QuickAttack(Skill):
         self.activation_chance = activation_chance
 
     def execute(self, user: "Pokemon", opponent: "Pokemon") -> None:
-        damage = user.attack * self.multiplier
+        damage = int(user.attack * self.multiplier)
         user.deal_damage(opponent, damage)
 
         if not opponent.alive:
@@ -115,7 +116,7 @@ class QuickAttack(Skill):
         # 触发第二次攻击
         if random.randint(1,100) <= self.activation_chance:
             print(f"{self.name} attacks again!")
-            user.deal_damage(opponent, user.attack*self.multiplier)
+            user.deal_damage(opponent, int(user.attack*self.multiplier))
 
 class Shield(Skill):
     name = "Shield"

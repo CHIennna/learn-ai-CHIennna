@@ -10,7 +10,7 @@ def valid_choice(choice, range):
     return choice.isdigit() and 1 <= int(choice) <= range
 
 class Play:
-    def __init__(self, all_pokemon) -> None:
+    def __init__(self, all_pokemon: list[pokemon.Pokemon]) -> None:
         self.all_pokemon = all_pokemon
         self.player_team: list[pokemon.Pokemon] = []
         self.computer_team: list[pokemon.Pokemon] = []
@@ -21,13 +21,15 @@ class Play:
     def player_choose_pokemon_team(self, pokemon_to_choose: list[pokemon.Pokemon], num: int =3) -> None:
         # 玩家选择队伍中的 Pokemon
         print(f"Choose {num} pokemon for your team:")
-        pokemon_to_choose = copy.copy(pokemon_to_choose)
+        pokemon_to_choose = pokemon_to_choose.copy()
         index = 0
         while len(self.player_team) < num:
             self.print_pokemon_list(pokemon_to_choose)
             choice = input(f"Select your pokemon {index} by number: ")
             if valid_choice(choice, len(pokemon_to_choose)):
-                self.player_team.append(pokemon_to_choose.pop(int(choice) - 1))
+                # self.player_team.append(pokemon_to_choose.pop(int(choice) - 1))
+                chosen_pokemon = pokemon_to_choose.pop(int(choice) - 1)
+                self.player_team.append(copy.deepcopy(chosen_pokemon))
                 index += 1
             else:
                 print("Invalid choice, please select a valid Pokemon")
@@ -37,7 +39,9 @@ class Play:
     def computer_choose_pokemon_team(self, pokemon_to_choose: list[pokemon.Pokemon], num: int=3) -> None:
         # 电脑选择对战的队伍
         print(f"Your opponent is choosing {num} pokemon")
-        self.computer_team.extend(random.sample(pokemon_to_choose, num))
+        # self.computer_team.extend(random.sample(pokemon_to_choose, num))
+        chosen_pokemon = random.sample(pokemon_to_choose, num)
+        self.computer_team.extend(copy.deepcopy(chosen_pokemon))
         print("Here is your opponent's team:")
         self.print_pokemon_list(self.computer_team)
 
@@ -71,11 +75,11 @@ class Play:
         self.current_computer_pokemon = chosen_pokemon
         return chosen_pokemon  # 返回选择的 Pokemon
 
-    def game_finished(self):
+    def game_finished(self) -> None:
         # 游戏结束
         sys.exit()
 
-    def check_game_status(self):
+    def check_game_status(self) -> None:
         # 检查游戏状态，判断玩家或电脑是否失败
         is_player_fail = all(pokemon.alive is False for pokemon in self.player_team)
         is_computer_fail = all(pokemon.alive is False for pokemon in self.computer_team)

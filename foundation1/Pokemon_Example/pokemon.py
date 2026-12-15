@@ -16,15 +16,15 @@ class Pokemon:
         self.attack = attack
         self.defense = defense
         self.dodge_rate = dodge_rate
-        self.skills = self.initialize_skills()
+        self.skills: list[Skill] = self.initialize_skills()
         self.alive = True
-        self.statuses = []
+        self.statuses: list[Effect] = []
         self.can_move = True # 处理麻痹状态
         self.counterattacking = False # 限制连续反击
         self.shield_rate = 0.0 # 护盾减伤比例
         self.charging_skill : Union[Skill,None] = None # 蓄力技能
 
-    def initialize_skills(self):
+    def initialize_skills(self) -> list[Skill]:
         # 抽象方法，子类应实现具体技能初始化
         raise NotImplementedError
 
@@ -65,16 +65,13 @@ class Pokemon:
             if not self.counterattacking:
                 opponent.after_dodge(self)
             return False, 0
-        damage *= self.type_effectiveness(opponent)
+        damage = int(damage * self.type_effectiveness(opponent))
         pre_hp = opponent.hp
         opponent.receive_damage(damage)
         return True, pre_hp - opponent.hp
 
-    def receive_damage(self, damage) -> None:
+    def receive_damage(self, damage: int) -> None:
         # 计算伤害并减去防御力，更新 HP
-        if not isinstance(damage, int):
-            damage = int(damage)
-
         damage -= self.defense
         if self.shield_rate > 0:
             damage = int(damage * (1 - self.shield_rate))
@@ -104,7 +101,7 @@ class Pokemon:
             self.alive = False
             print(f"{self.name} has fainted!")
 
-    def add_status_effect(self, effect: Effect):
+    def add_status_effect(self, effect: Effect) -> None:
         # 添加状态效果
         self.statuses.append(effect)
 
@@ -117,7 +114,7 @@ class Pokemon:
                 print(f"{self.name}'s {status.name} effect has worn off.")
                 self.statuses.remove(status)
 
-    def type_effectiveness(self, opponent: Pokemon):
+    def type_effectiveness(self, opponent: Pokemon) -> float:
         # 计算属性克制的抽象方法，具体实现由子类提供
         raise NotImplementedError
 
@@ -169,7 +166,7 @@ class GrassPokemon(Pokemon):
 class Bulbasaur(GrassPokemon):
     name = "Bulbasaur"
     # 修改：作业文档里对于攻击力的描述是35，不是默认给的50
-    def __init__(self, hp=100, attack=35, defense=10) -> None:
+    def __init__(self, hp:int =100, attack:int =35, defense:int =10) -> None:
         # 初始化 Bulbasaur 的属性
         super().__init__(hp, attack, defense, dodge_rate=0.1)
 

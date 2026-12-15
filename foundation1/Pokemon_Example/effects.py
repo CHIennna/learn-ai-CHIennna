@@ -43,3 +43,13 @@ class HealEffect(Effect):
     def apply(self, pokemon: "Pokemon") -> None:
         pokemon.heal_self(self.amount)
         print(f"{pokemon.name} heals {self.amount} HP!")
+
+class BurnEffect(Effect):
+    name = "Burn"
+
+    def __init__(self, damage: int = 10, duration: int = 2) -> None:
+        super().__init__(duration)
+        self.damage = damage
+
+    def apply(self, pokemon: "Pokemon") -> None:
+        pokemon.receive_status_damage(self.damage)

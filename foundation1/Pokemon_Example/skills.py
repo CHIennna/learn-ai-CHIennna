@@ -57,3 +57,14 @@ class ParasiticSeeds(Skill):
         # 给对手添加中毒效果
         opponent.add_status_effect(effects.PoisonEffect())
         print(f"{opponent.name} is poisoned by {self.name}!")
+
+class AquaJet(Skill):
+    name = "Aqua Jet"
+
+    def __init__(self, multiplier: float = 1.4) -> None:
+        super().__init__()
+        self.multiplier = multiplier
+
+    def execute(self, user: "Pokemon", opponent: "Pokemon") -> None:
+        damage = int(user.attack * self.multiplier)
+        opponent.receive_damage(damage)

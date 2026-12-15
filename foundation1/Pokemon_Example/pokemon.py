@@ -55,12 +55,12 @@ class Pokemon:
         if self.hp <= 0:
             self.alive = False
             print(f"{self.name} has fainted!")
-
+    # 添加这个提供持续伤害接口，以免被防御力直接抵消
     def receive_status_damage(self, damage: int) -> None:
         if not self.alive:
             return
 
-        self.hp = max(0, self.hp - max(0, damage))
+        self.hp = max(0, self.hp - damage)
 
         print(f"{self.name} HP: {self.hp}/{self.max_hp}")
 
@@ -102,7 +102,7 @@ class GrassPokemon(Pokemon):
         effectiveness = 1.0
         opponent_type = opponent.type
 
-        if opponent_type == "Water":
+        if opponent_type == "Water" or opponent_type == "Electric":
             effectiveness = 2.0
         elif opponent_type == "Fire":
             effectiveness = 0.5
@@ -115,19 +115,21 @@ class GrassPokemon(Pokemon):
     def grass_attribute(self) -> None:
         # 草属性特性：每回合恢复最大 HP 的 10%
         amount = self.max_hp * 0.1
-        self.hp += amount
-        if self.hp > self.max_hp:
-            self.hp = self.max_hp
-        print(
-            f"{self.name} heals {amount} HP at the start of the turn! Current HP: {self.hp}/{self.max_hp}"
-        )
+        # 原来给出的这部分和基类的heal_self重复了，那就注释掉了，去调用基类的heal
+        # self.hp += amount
+        # if self.hp > self.max_hp:
+        #     self.hp = self.max_hp
+        # print(
+        #     f"{self.name} heals {amount} HP at the start of the turn! Current HP: {self.hp}/{self.max_hp}"
+        # )
+        self.heal_self(amount)
 
 
-# Bulbasaur 类，继承自 GrassPokemon
+# Bulbasaur 妙蛙种子类，继承自 GrassPokemon
 class Bulbasaur(GrassPokemon):
     name = "Bulbasaur"
-
-    def __init__(self, hp=100, attack=50, defense=10) -> None:
+    # 修改：作业文档里对于攻击力的描述是35，不是默认给的50
+    def __init__(self, hp=100, attack=35, defense=10) -> None:
         # 初始化 Bulbasaur 的属性
         super().__init__(hp, attack, defense)
 
@@ -144,7 +146,7 @@ class WaterPokemon(Pokemon):
         elif opponent.type == "Grass" or opponent.type == "Electric":
             return 0.5
         return 1.0
-
+    # 属性被动：受到伤害时，有 50% 的几率减免 30% 的伤害
     def receive_damage(self, damage: int) -> None:
         if random.random() < 0.5:
             damage = int(damage * 0.7)

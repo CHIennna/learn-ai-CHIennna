@@ -3,6 +3,7 @@ import skills
 from skills import Skill
 from effects import Effect
 import random
+from typing import Union
 
 class Pokemon:
     name: str = "Pokemon"
@@ -21,24 +22,27 @@ class Pokemon:
         self.can_move = True # 处理麻痹状态
         self.counterattacking = False # 限制连续反击
         self.shield_rate = 0.0 # 护盾减伤比例
+        self.charging_skill : Union[Skill,None] = None # 蓄力技能
 
     def initialize_skills(self):
         # 抽象方法，子类应实现具体技能初始化
         raise NotImplementedError
 
-    def dodge(self) -> bool:
-        return random.random() < self.dodge_rate
+    def dodge(self, extra_rate: float = 0.0) -> bool:
+        return random.random() < min(1.0, self.dodge_rate+extra_rate)
 
     def after_dodge(self, opponent: Pokemon) -> None:
         pass
 
     def use_skill(self, skill: Skill, opponent: Pokemon) -> None:
-        if not opponent.alive:
+        if not opponent.alive or not self.alive:
             return
         if not self.can_move:
             print(f"{self.name} is paralyzed and cannot move!")
             self.can_move = True
             return
+        if not self.counterattacking and self.charging_skill is not None:
+            skill = self.charging_skill
         print(f"{self.name} uses {skill.name}")
         skill.execute(self, opponent)
 
@@ -53,10 +57,10 @@ class Pokemon:
         print(f"{self.name} heals {amount} HP! Current HP: {self.hp}/{self.max_hp}")
 
     # 造成伤害的接口，返回是否命中和实际伤害
-    def deal_damage(self, opponent: Pokemon, damage: int) -> tuple[bool, int]:
-        if not opponent.alive:
+    def deal_damage(self, opponent: Pokemon, damage: int, extra_dodge: float = 0.0) -> tuple[bool, int]:
+        if not opponent.alive or not self.alive:
             return False, 0
-        if opponent.dodge():
+        if opponent.dodge(extra_dodge):
             print(f"{opponent.name} dodged the attack!")
             if not self.counterattacking:
                 opponent.after_dodge(self)
@@ -210,8 +214,8 @@ class FirePokemon(Pokemon):
             self.attack = int(self.attack * 1.1)
             print(f"{self.name}'s attack increased to {self.attack}!")
 
-    def deal_damage(self, opponent: Pokemon, damage: int) -> tuple[bool, int]:
-        hit, actual_damage = super().deal_damage(opponent, damage)
+    def deal_damage(self, opponent: Pokemon, damage: int, extra_dodge: float = 0.0) -> tuple[bool, int]:
+        hit, actual_damage = super().deal_damage(opponent, damage, extra_dodge)
         # 如果造成了伤害，触发火属性被动
         if actual_damage > 0:
             self.fire_attribute()
@@ -229,7 +233,7 @@ class ElectricPokemon(Pokemon):
     def after_dodge(self, opponent: Pokemon) -> None:
         if not opponent.alive:
             return
-        if not self.skills or self.is_counterattacking:
+        if not self.skills or self.counterattacking:
             return
         print(f"{self.name}'s passive!")
         skill = random.choice(self.skills)
@@ -244,7 +248,7 @@ class Squirtle(WaterPokemon):
         super().__init__(80, 25, 20, 0.2)
 
     def initialize_skills(self) -> list[Skill]:
-        return []
+        return [skills.AquaJet(), skills.Shield()]
 
 class Charmander(FirePokemon):
     name = "Charmander"
@@ -253,7 +257,7 @@ class Charmander(FirePokemon):
         super().__init__(80, 35, 15, 0.1)
 
     def initialize_skills(self) -> list[Skill]:
-        return []
+        return [skills.Ember(), skills.FlameCharge()]
 
 class Pikachu(ElectricPokemon):
     name = "Pikachu"

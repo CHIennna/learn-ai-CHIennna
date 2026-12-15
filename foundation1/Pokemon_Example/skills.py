@@ -126,3 +126,27 @@ class Shield(Skill):
     def execute(self, user: "Pokemon", opponent: "Pokemon") -> None:
         user.add_status_effect(effects.ShieldEffect(self.rate))
         print(f"{user.name} creates a shield!")
+
+class FlameCharge(Skill):
+    name = "Flame Charge"
+
+    def execute(self, user: "Pokemon", opponent: "Pokemon") -> None:
+        if user.counterattacking:
+            return
+
+        # 第一次使用，进入蓄力状态
+        if user.charging_skill is not self:
+            user.charging_skill = self
+            print(f"{user.name} is charging!")
+            return
+
+        # 第二次使用，结束蓄力并发动攻击
+        user.charging_skill = None
+
+        hit, damage = user.deal_damage(
+            opponent, user.attack * 3, 0.2
+        )
+
+        if hit and opponent.alive:
+            if random.randint(1, 100) <= 80:
+                opponent.add_status_effect(effects.BurnEffect())

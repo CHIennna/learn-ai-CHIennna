@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TODO List</title>
+    <style>
+      :root {
+        --primary: #4f6ef7;
+        --danger: #e5484d;
+        --ok: #16a34a;
+        --bg: #f5f6fa;
+        --card: #ffffff;
+        --text: #1f2430;
+        --muted: #8a8f98;
+        --border: #e5e7eb;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 24px 16px 60px; }
+      h1 { font-size: 26px; margin: 0 0 4px; }
+      .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+      .card {
+        background: var(--card); border: 1px solid var(--border);
+        border-radius: 12px; padding: 16px; margin-bottom: 16px;
+      }
+      .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+      input, select, textarea {
+        padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+        font-size: 14px; font-family: inherit; background: #fff;
+      }
+      input:focus, select:focus, textarea:focus { outline: 2px solid #c7d2fe; border-color: var(--primary); }
+      textarea { width: 100%; resize: vertical; min-height: 44px; }
+      button {
+        padding: 8px 14px; border: none; border-radius: 8px; cursor: pointer;
+        font-size: 14px; background: var(--primary); color: #fff; white-space: nowrap;
+      }
+      button:hover { filter: brightness(1.06); }
+      button:disabled { opacity: .5; cursor: not-allowed; }
+      button.ghost { background: #fff; color: var(--text); border: 1px solid var(--border); }
+      button.danger { background: #fff; color: var(--danger); border: 1px solid #f3c1c3; }
+      button.ok { background: #fff; color: var(--ok); border: 1px solid #bbe0c6; }
+      button.small { padding: 4px 10px; font-size: 12px; }
+      .tabs { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+      .tabs button { border-radius: 0; background: #fff; color: var(--text); border-right: 1px solid var(--border); }
+      .tabs button:last-child { border-right: none; }
+      .tabs button.active { background: var(--primary); color: #fff; }
+      .todo {
+        border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+        margin-bottom: 10px; background: #fff;
+      }
+      .todo.done .title { text-decoration: line-through; color: var(--muted); }
+      .title { font-size: 16px; font-weight: 600; }
+      .desc { color: #4b5563; font-size: 14px; margin-top: 4px; white-space: pre-wrap; }
+      .meta { color: var(--muted); font-size: 12px; margin-top: 6px; }
+      .badge {
+        display: inline-block; padding: 2px 8px; border-radius: 999px;
+        font-size: 12px; margin-left: 6px; background: #eef2ff; color: var(--primary);
+      }
+      .badge.green { background: #e9f9ef; color: var(--ok); }
+      .badge.gray { background: #f0f1f3; color: var(--muted); }
+      .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+      .pager { display: flex; align-items: center; gap: 12px; justify-content: center; margin: 12px 0; }
+      .toast {
+        position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+        background: #111827; color: #fff; padding: 10px 18px; border-radius: 8px;
+        font-size: 14px; z-index: 99; box-shadow: 0 6px 20px rgba(0,0,0,.2);
+      }
+      .toast.error { background: var(--danger); }
+      .toolbar-label { font-size: 13px; color: var(--muted); }
+      .divider { border-top: 1px dashed var(--border); margin: 14px 0; }
+      .empty { text-align: center; color: var(--muted); padding: 30px 0; }
+    </style>
+  </head>
+  <body>
+    <div id="app" class="wrap">
+      <h1>✅ TODO List</h1>
+      <div class="sub">FastAPI + Vue3 · 逻辑删除 · 分页 · 标签</div>
+
+      <!-- 新增 -->
+      <div class="card">
+        <div class="row">
+          <input v-model="form.title" placeholder="输入事项标题" style="flex:1;min-width:180px" @keyup.enter="addTodo" />
+          <select v-model="form.tag">
+            <option value="">无标签</option>
+            <option v-for="t in tags" :key="t" :value="t">{{ t }}</option>
+          </select>
+          <button @click="addTodo" :disabled="!form.title.trim()">添加</button>
+        </div>
+        <textarea v-model="form.description" placeholder="描述（可选）" style="margin-top:10px"></textarea>
+      </div>
+
+      <!-- 筛选 -->
+      <div class="card">
+        <div class="row">
+          <span class="toolbar-label">状态</span>
+          <div class="tabs">
+            <button :class="{active: filter.status===''}" @click="setStatus('')">全部</button>
+            <button :class="{active: filter.status==='pending'}" @click="setStatus('pending')">待办</button>
+            <button :class="{active: filter.status==='completed'}" @click="setStatus('completed')">已完成</button>
+          </div>
+          <span class="toolbar-label">标签</span>
+          <select v-model="filter.tag" @change="reload">
+            <option value="">全部标签</option>
+            <option v-for="t in tags" :key="t" :value="t">{{ t }}</option>
+          </select>
+          <input v-model="filter.keyword" placeholder="关键字搜索" @keyup.enter="reload" style="flex:1;min-width:140px" />
+          <button class="ghost" @click="reload">查询</button>
+        </div>
+        <div class="divider"></div>
+        <div class="row">
+          <button class="ok" @click="completeAll">全部设为已完成</button>
+          <button class="ok" @click="pendingAll">全部设为待办</button>
+          <button class="danger" @click="deleteAllCompleted">删除已完成</button>
+          <button class="danger" @click="deleteAllPending">删除待办</button>
+          <button class="danger" @click="deleteAll">删除全部</button>
+        </div>
+      </div>
+
+      <!-- 列表 -->
+      <div class="card" v-if="todos.length">
+        <div v-for="t in todos" :key="t.id" class="todo" :class="{done: t.status==='completed'}">
+          <div class="row">
+            <span class="title">{{ t.title }}</span>
+            <span class="badge" :class="t.status==='completed' ? 'green' : 'gray'">
+              {{ t.status === 'completed' ? '已完成' : '待办' }}
+            </span>
+            <span v-if="t.tag" class="badge">{{ t.tag }}</span>
+          </div>
+          <div v-if="t.description" class="desc">{{ t.description }}</div>
+          <div class="meta">ID {{ t.id }} · 创建 {{ fmt(t.created_at) }} · 更新 {{ fmt(t.updated_at) }}</div>
+          <div class="actions">
+            <button v-if="t.status==='pending'" class="small" @click="setDone(t)">完成</button>
+            <button v-else class="small ok" @click="setPending(t)">设为待办</button>
+            <select v-model="t.tag" class="small" @change="updateTag(t)">
+              <option value="">无标签</option>
+              <option v-for="tag in tags" :key="tag" :value="tag">{{ tag }}</option>
+            </select>
+            <button class="small danger" @click="removeTodo(t)">删除</button>
+          </div>
+        </div>
+
+        <div class="pager">
+          <button class="ghost" :disabled="page<=1" @click="goPage(page-1)">上一页</button>
+          <span class="toolbar-label">第 {{ page }} / {{ pages }} 页 · 共 {{ total }} 条</span>
+          <button class="ghost" :disabled="page>=pages" @click="goPage(page+1)">下一页</button>
+        </div>
+      </div>
+      <div class="card empty" v-else>暂无事项</div>
+
+      <div v-if="toast" class="toast" :class="{error: toastError}">{{ toast }}</div>
+    </div>
+
+    <script src="/vue.global.prod.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>

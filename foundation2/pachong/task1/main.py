@@ -1,4 +1,5 @@
 import requests
+import csv
 from bs4 import BeautifulSoup
 
 headers = {
@@ -104,7 +105,7 @@ def parse_attachments(soup):
     return attachments
 
 
-# 获取通知详情
+# 获取通知正文和附件
 def get_detail(url):
     response = requests.get(url=url, headers=headers)
     page_text = response.text
@@ -122,29 +123,59 @@ def get_detail(url):
 
 
 if __name__ == "__main__":
-    start = 213
-    all_notices = []
+    start = 218
+    total = 0
 
-    for i in range(25):
-        if i == 0:
-            url = "https://jwch.fzu.edu.cn/jxtz.htm"
-        else:
-            page = start-i+1
-            url = f"https://jwch.fzu.edu.cn/jxtz/{page}.htm"
+    fields = [
+        "通知人",
+        "标题",
+        "日期",
+        "链接",
+        "正文",
+        "附件名",
+        "附件链接",
+        "附件下载次数"
+    ]
 
-        notices = get_notices(url)
+    with open("notices.csv", "w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
 
-        for notice in notices:
-            data = parse_notice(notice)
+        for i in range(25):
+            if i == 0:
+                url = "https://jwch.fzu.edu.cn/jxtz.htm"
+            else:
+                page = start-i
+                url = f"https://jwch.fzu.edu.cn/jxtz/{page}.htm"
 
-            link = data["链接"]
-            content, attachments = get_detail(link)
+            notices = get_notices(url)
 
-            data["正文"] = content
-            data["附件"] = attachments
+            for notice in notices:
+                data = parse_notice(notice)
 
-            all_notices.append(data)
+                link = data["链接"]
+                content, attachments = get_detail(link)
 
-        print("已完成第", i+1, "页")
+                data["正文"] = content
 
-    print("通知总数：", len(all_notices))
+                names = []
+                links = []
+                counts = []
+
+                for attachment in attachments:
+                    names.append(attachment["附件名"])
+                    links.append(attachment["附件链接"])
+                    counts.append(str(attachment["下载次数"]))
+
+                data["附件名"] = ";".join(names)
+                data["附件链接"] = ";".join(links)
+                data["附件下载次数"] = ";".join(counts)
+
+                writer.writerow(data)
+                f.flush()
+
+                total += 1
+
+            print("已完成第", i+1, "页")
+
+    print("通知总数：", total)

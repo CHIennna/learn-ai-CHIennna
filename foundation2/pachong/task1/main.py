@@ -10,6 +10,7 @@ headers = {
 # 获取一页通知
 def get_notices(url):
     response = requests.get(url=url, headers=headers)
+    response.encoding = "utf-8"
     page_text = response.text
     soup = BeautifulSoup(page_text, "html.parser")
 
@@ -108,6 +109,7 @@ def parse_attachments(soup):
 # 获取通知正文和附件
 def get_detail(url):
     response = requests.get(url=url, headers=headers)
+    response.encoding = "utf-8"
     page_text = response.text
     soup = BeautifulSoup(page_text, "html.parser")
 

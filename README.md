@@ -2,7 +2,7 @@
 
 ## Foundation阶段进度
 
-完成 Foundation 0，1，3，正在做 2 。
+转专业面试结束后就开始做，完成 Foundation 0，1，3，正在做 2 。
 
 ### Foundation 0
 
@@ -16,7 +16,9 @@
 
 ### Foundation 2
 
-正在做
+完成了爬虫部分的task1。
+
+正在做剩余部分。
 
 ### Foundation 3
 

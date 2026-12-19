@@ -16,13 +16,10 @@
 
 ### Foundation 2
 
-完成了爬虫部分的task1。
+完成了爬虫部分的task1，task2，task4。
 
 正在做剩余部分。
 
 ### Foundation 3
 
-完成了三项作业（跳过了废弃作业）。使用 GPT / Deepseek 进行了 task4 的作业，附上了对话记录。
-
-## Research阶段进度
-
+完成了三项作业（除废弃作业）。使用 GPT / Deepseek 进行了 task4 的作业，附上了对话记录。

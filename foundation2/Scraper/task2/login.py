@@ -1,7 +1,7 @@
 import json
 from playwright.sync_api import sync_playwright
 
-url = "https://www.zhihu.com/topic/19554298/top-answers"
+url = "https://www.zhihu.com"
 
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=False)

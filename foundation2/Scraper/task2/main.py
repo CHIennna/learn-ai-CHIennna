@@ -5,7 +5,6 @@ from bs4 import BeautifulSoup
 
 url = "https://www.zhihu.com/topic/19554298/top-answers"
 
-
 # 获取20个不同的问题
 def get_questions(page):
     questions = []
@@ -19,10 +18,13 @@ def get_questions(page):
 
         for item in items:
             h2 = item.find("h2", class_="ContentItem-title")
+            if h2 is None:
+                continue
             title = h2.text.strip()
-
             meta = item.find("meta", itemprop="url")
-            link = meta["content"]
+            if meta is None:
+                continue
+            link = str(meta["content"])
             link = link.split("/answer/")[0]
 
             if "/question/" not in link:
@@ -43,11 +45,10 @@ def get_questions(page):
             if len(questions) == 20:
                 return questions
 
-        page.mouse.wheel(0, 1500)
-        page.wait_for_timeout(1500)
+        page.mouse.wheel(0, 1000)
+        page.wait_for_timeout(2000)
 
     return questions
-
 
 # 提取问题标题和描述
 def parse_question(soup):
@@ -63,7 +64,6 @@ def parse_question(soup):
         content = span.get_text(separator="\n", strip=True)
 
     return title, content
-
 
 # 提取当前HTML中的回答
 def parse_answers(soup):
@@ -86,8 +86,7 @@ def parse_answers(soup):
 
     return answers
 
-
-# 获取一个问题的详细信息
+# 获取一个问题的详细信息，返回title，content，answer，分到两个接口去实现
 def get_detail(page, link):
     page.goto(link)
     page.wait_for_timeout(2000)
@@ -115,14 +114,13 @@ def get_detail(page, link):
             if len(answers) == 10:
                 return title, content, answers
 
-        page.mouse.wheel(0, 2000)
-        page.wait_for_timeout(1500)
+        page.mouse.wheel(0, 1000)
+        page.wait_for_timeout(2000)
 
         page_text = page.content()
         soup = BeautifulSoup(page_text, "html.parser")
 
     return title, content, answers
-
 
 if __name__ == "__main__":
     with sync_playwright() as p:
@@ -151,7 +149,7 @@ if __name__ == "__main__":
         ]
 
         total = 0
-
+        # utf-8-sig 相比 utf-8 更不易中文乱码，newline自行管理换行
         with open("zhihu.csv", "w", encoding="utf-8-sig", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=fields)
             writer.writeheader()

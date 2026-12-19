@@ -1,5 +1,6 @@
 import requests
 import json
+import csv
 from bs4 import BeautifulSoup
 
 url = "https://summer.ospp.ac.cn/api/getProList"
@@ -49,46 +50,65 @@ if __name__ == "__main__":
         data = get_projects(page)
         projects.extend(data["rows"])
 
-    for project in projects:
-        name = project["programName"]
-        difficulty = project["difficulty"]
-        program_code = project["programCode"]
+    fields = [
+        "项目名称",
+        "项目难度",
+        "技术领域标签",
+        "项目简述",
+        "项目产出要求"
+    ]
 
-        tags = json.loads(project["techTag"])
+    with open("projects.csv", "w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
 
-        tech = []
+        for project in projects:
+            name = project["programName"]
+            difficulty = project["difficulty"]
+            program_code = project["programCode"]
 
-        for tag in tags:
-            tech.append(tag[1])
+            # 技术领域标签
+            tags = json.loads(project["techTag"])
+            tech = []
 
-        tech_text = ",".join(tech)
+            for tag in tags:
+                tech.append(tag[1])
 
-        # 获取项目详情
-        detail = get_detail(program_code)
+            tech_text = ",".join(tech)
 
-        # 获取项目简介
-        html = detail["programDesc"]
-        soup = BeautifulSoup(html, "html.parser")
-        description = soup.get_text(separator="\n", strip=True)
+            # 获取项目详情
+            detail = get_detail(program_code)
 
-        # 获取项目产出要求
-        requirements = detail["outputRequirement"]
-        outputs = []
+            # 项目简述
+            html = detail["programDesc"]
+            soup = BeautifulSoup(html, "html.parser")
+            description = soup.get_text(separator="\n", strip=True)
 
-        for requirement in requirements:
-            if requirement is None:
-                continue
-            title = requirement["title"]
+            # 项目产出要求
+            requirements = detail["outputRequirement"]
+            outputs = []
 
-            if title == "":
-                continue
+            for requirement in requirements:
+                if requirement is None:
+                    continue
 
-            outputs.append(title)
+                title = requirement["title"]
 
-        output_text = "\n".join(outputs)
+                if title == "":
+                    continue
 
-        print(name)
-        print(difficulty)
-        print(tech_text)
-        print(description)
-        print(output_text)
+                outputs.append(title)
+
+            output_text = "\n".join(outputs)
+
+            # 保存 CSV
+            row = {
+                "项目名称": name,
+                "项目难度": difficulty,
+                "技术领域标签": tech_text,
+                "项目简述": description,
+                "项目产出要求": output_text
+            }
+
+            writer.writerow(row)
+            f.flush()

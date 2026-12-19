@@ -41,4 +41,32 @@ def get_weather():
 
 if __name__ == "__main__":
     data = get_weather()
-    print(data)
+    # print(data.keys())
+    # weather = data["daily"]
+    # print(type(weather))
+    # print(weather.keys())
+    # print(type(weather["time"]))
+    # print(type(weather["temperature_2m_mean"]))
+    # dict_keys(['time', 'temperature_2m_mean', 'temperature_2m_max',
+    # 'temperature_2m_min', 'precipitation_sum', 'sunshine_duration'])
+    # weather = data["daily"]
+    # print(weather["time"][0])
+    # print(weather["temperature_2m_mean"][0])
+    # print(weather["temperature_2m_max"][0])
+    # print(weather["temperature_2m_min"][0])
+    for kind in ["hourly", "daily"]:
+        weather = data[kind]
+        fields = list(weather.keys())
+        n = len(weather["time"])
+
+        with open(kind+".csv", "w", encoding="utf-8-sig", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=fields)
+            writer.writeheader()
+
+            for i in range(n):
+                row = {}
+
+                for field in fields:
+                    row[field] = weather[field][i]
+
+                writer.writerow(row)

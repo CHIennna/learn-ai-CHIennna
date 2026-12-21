@@ -45,10 +45,11 @@ if __name__ == "__main__":
     data = get_projects(1)
     total = data["total"]
     projects = data["rows"]
+    pages = (total+49) // 50
 
-    for page in range(2, 3):
+    for page in range(2, pages + 1):
         data = get_projects(page)
-        projects.extend(data["rows"])
+        projects.extend(data["rows"])#使用extend合并不使用append
 
     fields = [
         "项目名称",

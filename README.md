@@ -2,7 +2,7 @@
 
 ## Foundation阶段进度
 
-转专业面试结束后就开始做，完成 Foundation 0，1，3，正在做 2 。
+转专业面试结束后就开始做，完成 Foundation 0，1，2, 3。
 
 ### Foundation 0
 
@@ -22,7 +22,7 @@
 
 ### Foundation 3
 
-完成了三项作业（除废弃作业）。使用 GPT / Deepseek 进行了 task4 的作业，附上了对话记录。
+完成了三项作业（除废弃作业）。使用 GPT & Deepseek 进行了 task4 的作业，附上了对话记录。
 
 ### Foundation 4
 

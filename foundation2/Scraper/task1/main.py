@@ -15,6 +15,8 @@ def get_notices(url):
     soup = BeautifulSoup(page_text, "html.parser")
 
     ul = soup.find("ul", class_="list-gl")
+    if ul is None:
+        return []
     notices = ul.find_all("li")
 
     return notices
@@ -114,6 +116,8 @@ def get_detail(url):
     soup = BeautifulSoup(page_text, "html.parser")
 
     div = soup.find("div", class_="v_news_content")
+    if div is None:
+        return "", []
     content = div.text
     content = content.replace("\n", "")
     content = content.replace("\r", "")

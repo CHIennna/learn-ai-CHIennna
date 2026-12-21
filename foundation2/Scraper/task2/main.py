@@ -27,9 +27,6 @@ def get_questions(page):
             link = str(meta["content"])
             link = link.split("/answer/")[0]
 
-            if "/question/" not in link:
-                continue
-
             if link in visited:
                 continue
 

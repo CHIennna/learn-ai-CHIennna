@@ -2206,3 +2206,75 @@ pkg/adapter/dubboregistry","1. 形成一份 Admin 配置模型设计文档，包
 5. 至少两个核心页面完成结构化配置、校验提示、diff 预览或发布反馈。
 6. 提供 Admin 配置、发布、Pixiu 生效、请求验证的完整示例。
 7. 提交单元测试、集成测试、用户文档、开发文档和示例配置。"
+完善 AT 模式多 DB 支持，对齐 Seata Java 实现,进阶,"Database,MySQL,PostgreSQL","（1）业界背景
+Seata AT 模式需要在业务 SQL 执行前后生成数据镜像和 Undo Log，并在二阶段完成回滚或清理。不同数据库在 SQL 方言、占位符、标识符、主键生成、元数据查询及 Undo SQL 上存在显著差异，多数据库支持是 Go 客户端进入异构数据库场景的基础能力。
+（2）已有工作
+Seata Java 已形成 SQL Recognizer、TableMetaCache、Insert Executor、UndoLogManager 和 UndoExecutorHolder 等可扩展机制，覆盖 10 类数据库。Seata Go 已具备 MySQL 完整链路，并新增 PostgreSQL 核心 DML、$n 占位符、
+RETURNING
+、元数据和 Undo 支持，相关目标包单元测试当前通过。
+（3）存在不足
+Go 的驱动描述、SQL 解析器和部分 Undo Builder 仍为全局或硬编码实现；多语句、Update Join、锁键、关键字转义等路径大量固定使用 MySQL。Go 仅提供 MySQL 版
+undo_log.sql
+，缺少多数据库脚本、能力矩阵和 CI 数据库测试矩阵。
+（4）希望改进点
+建立按数据库类型注册的 AT 方言能力层，统一驱动、解析、占位符、转义、元数据、主键生成、Undo 构建与回滚执行。必做 MariaDB、PolarDB-X、OceanBase MySQL 模式，并加固 PostgreSQL；Oracle、DM、Kingbase、Oscar、SQL Server 作为后续扩展目标。
+（5）最终目标
+新增数据库能够完成连接注册、核心 DML 拦截、前后镜像、分支注册、全局提交和全局回滚，形成可复用的多数据库扩展规范、自动化测试、初始化脚本、使用文档及可审查 PR。","1. 输出 Java/Go AT 数据库、SQL、元数据、Undo 和测试能力矩阵及设计文档。
+2. 完成多数据库驱动与 AT 方言注册机制，清理核心路径中的硬编码 MySQL 逻辑。
+3. 端到端支持 MariaDB、PolarDB-X、OceanBase MySQL 模式，并补齐 PostgreSQL 多语句、锁键、转义和 Undo 差距。
+4. 数据库支持核心四类 DML、同类型多条 UPDATE/DELETE；MySQL 兼容族支持 Duplicate Key Update 和 Update Join。
+5. 提供各数据库 undo_log 初始化脚本、快速开始、限制清单、示例及 Apache-2.0 合规 PR。"
+dragonfly p2p传输支持RDMA,进阶,"TCP/IP,CDN,Kubernetes","Dragonfly 目前支持通过 TCP、QUIC 等协议进行数据分发，能够满足大部分常规需求。在 AI 模型、数据集分发等高吞吐、低延迟场景中，传统网络传输路径中的协议处理、系统调用及数据搬运可能带来较高的 CPU 开销，限制具备高速网络设备的集群发挥其性能。
+RDMA 能够通过内核旁路、直接访问已注册内存等机制减少数据传输开销，适用于配备 RoCE 或 InfiniBand 网卡的同数据中心集群。本项目计划为 Dragonfly Peer 节点增加基于 libfabric 的 RDMA 数据传输支持，使下游 Peer 能够在双方具备相应能力时，通过 RDMA 下载数据分片。
+项目以 Rust 为主要开发语言，通过 FFI 调用 libfabric，完成通信资源管理、内存注册、异步完成事件处理，以及与 Dragonfly 现有分片下载流程的集成。实现应优先覆盖一种经过真实硬件验证的 RDMA 配置，例如基于 verbs provider 的 RoCEv2 或 InfiniBand 环境，不要求在本周期内适配全部 provider。
+当上游 Peer 声明支持 RDMA 时，下游 Peer 应根据本地设备、provider 和协议能力判断是否使用 RDMA。对不支持 RDMA、连接建立失败或传输异常的情况，应提供明确的错误处理和可配置的回退机制，保证现有非 RDMA 数据分发流程正常工作。
+底层通信库统一采用 libfabric。 对社区讨论中涉及的 Vortex 协议，应在设计阶段明确其适配或替换方案、消息语义和兼容边界，并经社区评审确认，不能将更换底层库直接视为已经实现协议兼容。","1.‌RDMA 传输功能
+完成基于 libfabric 的 Peer 间分片传输，至少包括：
+RDMA 能力发现、协议声明及传输方式选择。•Peer 间连接建立、复用、关闭和异常清理。分片请求、元数据交换及数据传输。分片长度、边界和完整性校验。超时、连接中断、远端退出等异常处理。RDMA 不可用或传输失败时，按配置回退至现有 TCP 传输路径，或返回明确错误，避免无限重试。提供启用开关、设备或 provider 选择、超时等必要配置，以及传输错误和资源使用情况的可观测信息。
+
+2.性能测试要求：
+TCP 与 RDMA 使用相同服务器、数据源、网络条件及校验策略。建议覆盖 64 KiB、1 MiB、4 MiB、16 MiB 分片，以及 1、8、32 并发请求。选定明确的参考负载用于验收，例如 4 MiB 分片、32 并发；其他组合用于分析性能边界。每组测试至少重复 3 次，报告统计结果及波动情况。记录代码版本、libfabric 版本、provider、CPU 架构、网卡型号、链路速率及关键配置。
+"
+为 AReno 增加 OPD 算法支持：接入 On-Policy Distillation 训练流程,基础/Basic,"AI,LLM","AReno 是一个面向大模型后训练的开源框架，项目希望把训练框架、推理引擎放在同一套基础设施中，实现训推一体，降低开发者搭建 SFT、DPO、PPO、GRPO/GSPO 等训练任务的成本。
+当前 AReno 已经有算法注册机制，训练命令可以通过
+--algo
+选择不同算法。已有算法覆盖了 SFT、DPO、PPO、GRPO、GSPO 等常见后训练方式，但还没有支持 OPD。
+这里的 OPD 指 On-Policy Distillation。它的基本思想是：先让当前或近期的 student policy 生成回答，再用 teacher、reference model 或 self-teacher 对这些回答中的 token 给出更密集的监督信号，最后把这些信号转化为学生模型的训练 loss。相比只依赖最终 reward 的 RL 算法，OPD 更强调“在当前策略实际到达的状态上”提供 token-level 或 sequence-level 的蒸馏监督。
+本项目希望学生在 AReno 中新增一个基础版 OPD 算法支持。项目重点是在现有算法体系上完成一个清晰、可测试、可运行的算法接入：
+增加 OPD 需要的配置参数；
+复用现有 rollout 和 logprob 计算能力；
+实现一个基础的 token-level distillation loss；
+提供一个小规模可运行示例；
+补充文档和测试。
+项目完成后，用户可以通过类似下面的命令选择 OPD：
+areno train --algo opd ...","1.在AReno仓库实现完整的OPD算法，
+2. 完善测试和文档。"
+为 llama.cpp RISC-V 后端实现 MTP（多 Token 预测）推理加速,进阶/Advanced,"Chip Design/Verification,AI,LLM","llama.cpp 是广泛使用的本地大语言模型推理框架，其 CPU token 生成阶段受内存带宽限制，每生成一个 token 都需要重新从内存加载参与计算的模型权重。MTP（多 Token 预测）利用模型附带的预测头生成多个草稿 token，再由主模型通过一次批量前向计算进行验证，从而摊薄权重访存开销，提升推理吞吐。
+当前，llama.cpp 上游已提供 MTP 投机解码框架，SpacemiT 维护的 fork 也已同步相关支持；其 RISC-V 后端 ggml-spacemit 已具备 IME1/IME2 矩阵引擎加速、权重重排和 RVV 向量算子等优化，但尚未验证 MTP 路径的可用性，也未针对相关算子及计算负载进行适配与性能优化。
+本项目将在现有 MTP 框架基础上，完成 ggml-spacemit 后端的算子覆盖与正确性验证，通过性能分析定位热点，针对 MTP 涉及的权重布局、矩阵运算及必要的算子融合进行优化。最终实现 MTP 在 RISC-V 后端的正确运行，在保持模型输出正确性的前提下提升 token 生成吞吐，并交付可评审的代码、技术文档及可复现的性能对比报告。
+初步构思：
+MTP 在 llama.cpp 中并不是一个独立模型，而是主模型 GGUF 中附带的一段额外计算图。以 Qwen3.6 为例，
+src/models/qwen35moe.cpp
+中的
+graph_mtp()
+用标准 ggml 算子描述 MTP 层前向：
+涉及算子：CONCAT、GET_ROWS、MUL、SIGMOID（门控）、RMS_NORM、ROPE、FLASH_ATTN_EXT、MUL_MAT、MUL_MAT_ID（MoE 专家 GEMM）、CPY/CONT 等常规 ggml 算子。投机解码框架负责调度：每步执行一次这张图产出 draft token，主模型批量验证后决定接受数量。
+因此，本项目在工程上与""为后端添加/优化其他 ggml 算子""完全同构——不需要改动框架层，只聚焦后端算子工作，分四步走：
+功能打通（算子覆盖）
+：在 RISC-V 上跑通 MTP 路径（可先用 QEMU 仿真，无需板卡），确认
+graph_mtp
+的每个节点都命中 ggml-spacemit kernel 而非回退到通用 CPU 路径；补齐缺失算子或未覆盖的形状/量化分支。
+负载画像
+：MTP draft 阶段本质是 batch=1 的 decode——GEMV 型、访存密集；且 MTP 头拥有独立于主模型的权重张量（eh_proj、MTP 层权重、shared head）。分析这些新张量是否已享受 repack 与 IME kernel 覆盖，用 perf 找出热点与回退点。
+算子优化
+：遵循 ggml-spacemit 既有模式做针对性优化——为 MTP 权重形状启用 repack/量化布局、扩展 IME1/IME2 的 GEMV/GEMM kernel 覆盖、必要时做算子融合等。
+验证与度量
+：test-backend-ops 算子正确性验证 + llama-server 对比开关 MTP 的吞吐与接受率，迭代优化。
+总的来说：
+MTP 加速在工程上等价于""为一张新计算图补齐并优化后端算子""，完全遵循仓库成熟的 kernel 开发路径，不涉及框架级改动。","1. 功能交付：--spec-type draft-mtp --spec-draft-n-max 2/3 在 ggml-spacemit 后端正确可用：投机解码输出与逐 token greedy 输出语义等价，MTP 路径涉及的算子通过 test-backend-ops 正确性测试。
+2. 完整代码提交：分阶段、可评审的 commit 序列，以 PR 形式合入 spacemit-com/llama.cpp（英文 commit message，遵循仓库规范），做到每个 commit 职责单一、便于回溯。
+3. 代码讲解：配套技术文档或线上讲解，覆盖：MTP 计算图结构与调用链（qwen35moe.cpp / common/speculative.cpp）、ggml-spacemit 后端架构与 kernel 注册机制、每个优化点的动机与原理。
+4. 性能对比报告：同一模型/量化/线程/上下文配置下，""开启 MTP vs 关闭 MTP""（即有无本项目代码的区别）的完整对比：
+  - 指标：token 生成吞吐（t/s）、draft 接受率（acceptance rate）、端到端时延（wall time）；
+  - 工具：llama-server 统计输出（llama-bench 不支持投机解码路径，可参考上游 PR #22673 作者的测试脚本思路：https://gist.github.com/am17an/228edfb84ed082aa88e3865d6fa27090）；
+  - 报告需附 profile 分析（各算子/各阶段耗时占比、热点函数、逐项优化归因），并写明测试环境与可复现命令。"

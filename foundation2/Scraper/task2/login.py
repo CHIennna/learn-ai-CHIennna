@@ -7,6 +7,11 @@ with sync_playwright() as p:
     browser = p.chromium.launch(headless=False)
 
     context = browser.new_context()
+    context.add_init_script("""
+        Object.defineProperty(navigator, 'webdriver', {
+            get: () => undefined
+        });
+    """)
     page = context.new_page()
 
     page.goto(url)

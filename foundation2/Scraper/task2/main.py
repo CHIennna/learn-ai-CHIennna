@@ -30,6 +30,9 @@ def get_questions(page):
             if link in visited:
                 continue
 
+            if "/question/" not in link:# 因为出现了爬取别人个人主页的情况
+                continue
+
             visited.add(link)
 
             data = {
@@ -50,7 +53,10 @@ def get_questions(page):
 # 提取问题标题和描述
 def parse_question(soup):
     h1 = soup.find("h1", class_="QuestionHeader-title")
-    title = h1.text.strip()
+    if h1 is None:
+        title = ""
+    else:
+        title = h1.text.strip()
 
     div = soup.find("div", class_="QuestionRichText")
 
@@ -58,7 +64,10 @@ def parse_question(soup):
         content = ""
     else:
         span = div.find("span", class_="RichText")
-        content = span.get_text(separator="\n", strip=True)
+        if span is None:
+            content = ""
+        else:
+            content = span.get_text(separator="\n", strip=True)
 
     return title, content
 
@@ -92,7 +101,10 @@ def get_detail(page, link):
     soup = BeautifulSoup(page_text, "html.parser")
 
     title, content = parse_question(soup)
-
+    if title is None:
+        print("问题解析失败：", page.url)
+        return None, None, []
+    
     answers = []
     visited = set()
 
@@ -123,6 +135,11 @@ if __name__ == "__main__":
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=False)
         context = browser.new_context()
+        context.add_init_script("""
+            Object.defineProperty(navigator, 'webdriver', {
+                get: () => undefined
+            });
+        """)
 
         with open("cookies.json", "r", encoding="utf-8") as f:
             cookies = json.load(f)
@@ -155,6 +172,8 @@ if __name__ == "__main__":
                 link = question["链接"]
 
                 title, content, answers = get_detail(page, link)
+                if title is None:
+                    continue
 
                 for i in range(len(answers)):
                     data = {

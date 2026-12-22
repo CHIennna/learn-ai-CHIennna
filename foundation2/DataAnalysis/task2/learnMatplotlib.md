@@ -1,4 +1,4 @@
-# 速通 Matplotlib 学习笔记
+# Matplotlib 学习笔记
 
 ## 第一章 基本绘图
 
